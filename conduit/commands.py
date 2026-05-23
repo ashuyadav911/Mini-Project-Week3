@@ -62,6 +62,138 @@ def clean():
 
 
 @click.command()
+@click.option('--output', '-o', default=None,
+              help='Write summary to this file path instead of stdout')
+@with_appcontext
+def onboard(output):
+    """Generate architecture summary, key files, and conventions for new team members."""
+    lines = []
+
+    def out(text=''):
+        lines.append(text)
+
+    out('=' * 70)
+    out('CONDUIT (Flask RealWorld) — ONBOARDING GUIDE')
+    out('=' * 70)
+    out()
+
+    out('OVERVIEW')
+    out('-' * 70)
+    out('A REST API implementing the RealWorld/Conduit spec: users, articles,')
+    out('comments, tags, follows, and favorites.')
+    out()
+
+    out('TECH STACK')
+    out('-' * 70)
+    out('  Flask          — web framework + CLI (flask run / flask <cmd>)')
+    out('  SQLAlchemy     — ORM (SQLite in dev/test, PostgreSQL in prod)')
+    out('  Flask-Migrate  — Alembic-backed DB migrations')
+    out('  Marshmallow    — request/response serialization & validation')
+    out('  Flask-JWT-Extended — JWT auth (header prefix: Token, not Bearer)')
+    out('  Flask-Bcrypt   — password hashing')
+    out('  Flask-Caching  — response caching')
+    out('  Flask-CORS     — CORS for localhost:4100/4200/4000/8000')
+    out()
+
+    out('DOMAIN MODULES  (conduit/<module>/)')
+    out('-' * 70)
+    domains = [
+        ('user',     'Registration, login, get/update current user'),
+        ('profile',  'User profiles, follow/unfollow'),
+        ('articles', 'Articles, comments, favorites, tags, feed'),
+    ]
+    for name, desc in domains:
+        out('  {:10s}  {}'.format(name + '/', desc))
+    out()
+    out('  Each module contains:')
+    out('    models.py      — SQLAlchemy models')
+    out('    views.py       — Flask blueprint + route handlers')
+    out('    serializers.py — Marshmallow schemas (envelope wrapping)')
+    out()
+
+    out('KEY FILES')
+    out('-' * 70)
+    key_files = [
+        ('autoapp.py',              'Entry point; calls create_app()'),
+        ('conduit/app.py',          'App factory; wires extensions, blueprints, commands'),
+        ('conduit/extensions.py',   'Extension instances (db, jwt, bcrypt, cache, cors, migrate)'),
+        ('conduit/database.py',     'SurrogatePK mixin (int PK), reference_col() FK helper'),
+        ('conduit/settings.py',     'DevConfig (SQLite), ProdConfig (PostgreSQL), TestConfig'),
+        ('conduit/exceptions.py',   'InvalidUsage — raises JSON error responses'),
+        ('conduit/commands.py',     'Click CLI commands registered to the app'),
+        ('conduit/utils.py',        'JWT identity/payload helpers, current_identity'),
+        ('tests/test_integration.py', 'Integration test suite (pytest)'),
+        ('requirements/dev.txt',    'Dev dependencies'),
+    ]
+    col = max(len(f) for f, _ in key_files) + 2
+    for path, desc in key_files:
+        out('  {:{col}}  {}'.format(path, desc, col=col))
+    out()
+
+    out('CONVENTIONS')
+    out('-' * 70)
+    out('  Models')
+    out('    - Extend SurrogatePK (auto int PK) and CRUDMixin (.create(),')
+    out('      .update(), .save(), .delete())')
+    out('    - Use reference_col("tablename") for FK columns')
+    out()
+    out('  Serialization')
+    out('    - Marshmallow schemas use @pre_load / @post_dump to wrap/unwrap')
+    out('      envelopes: {"user": {...}}, {"article": {...}}, etc.')
+    out()
+    out('  Authentication')
+    out('    - Header:  Authorization: Token <jwt>')
+    out('    - Decorator: @jwt_required  (from flask_jwt_extended)')
+    out('    - Current user: current_identity  (from conduit/utils.py)')
+    out()
+    out('  Error handling')
+    out('    - Raise InvalidUsage(message, status_code=422)')
+    out('    - Response shape: {"errors": {"body": ["..."]}}'  )
+    out()
+    out('  Code style')
+    out('    - flake8, max line length 120')
+    out('    - Run: flask lint  |  flask lint --fix-imports')
+    out()
+
+    out('ENVIRONMENT VARIABLES')
+    out('-' * 70)
+    out('  CONDUIT_SECRET   — secret key (required)')
+    out('  FLASK_APP        — path to autoapp.py')
+    out('  FLASK_DEBUG      — set to 1 for dev')
+    out('  DATABASE_URL     — PostgreSQL URL (prod only)')
+    out()
+
+    out('COMMON COMMANDS')
+    out('-' * 70)
+    out('  flask run --with-threads   Start dev server')
+    out('  flask test                 Run test suite')
+    out('  flask lint                 Check code style')
+    out('  flask urls                 List all registered routes')
+    out('  flask db migrate           Generate a new migration')
+    out('  flask db upgrade           Apply pending migrations')
+    out('  flask onboard              Print this guide')
+    out()
+
+    out('REGISTERED ROUTES')
+    out('-' * 70)
+    rules = sorted(current_app.url_map.iter_rules(), key=lambda r: r.rule)
+    for rule in rules:
+        methods = ','.join(sorted(m for m in rule.methods if m not in ('HEAD', 'OPTIONS')))
+        out('  {:7s}  {}'.format(methods, rule.rule))
+    out()
+
+    out('=' * 70)
+
+    summary = '\n'.join(lines)
+    if output:
+        with open(output, 'w') as f:
+            f.write(summary + '\n')
+        click.echo('Onboarding guide written to {}'.format(output))
+    else:
+        click.echo(summary)
+
+
+@click.command()
 @click.option('--url', default=None,
               help='Url to test (ex. /static/image.png)')
 @click.option('--order', default='rule',

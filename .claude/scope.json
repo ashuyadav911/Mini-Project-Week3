@@ -1,0 +1,34 @@
+{
+  "allowed_dirs": [
+    "conduit",
+    "tests",
+    "requirements",
+    "migrations",
+    ".claude",
+    "docs"
+  ],
+  "allowed_files": [
+    "autoapp.py",
+    "CLAUDE.md",
+    "README.rst",
+    "README.md",
+    "setup.cfg",
+    "setup.py",
+    "Pipfile",
+    "Procfile",
+    ".flake8",
+    "REPORT.MD"
+  ],
+  "blocked_patterns": [
+    ".env",
+    ".env.*",
+    "*.env",
+    "dev.db",
+    "*.db",
+    "*.key",
+    "*.pem",
+    "*.p12",
+    "*.pfx",
+    "*.cer"
+  ]
+}
